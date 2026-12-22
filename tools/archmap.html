@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ArchMap turns a multi-language codebase into a live, compiler-backed graph, checks it against a declared architecture, catches duplicated logic and guides ports between languages.">
+    <title>ArchMap - Architecture verification for multi-language code | Sergio Corrales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6', accent: '#60a5fa', light: '#93c5fd',
+                        surface: '#0f172a', card: '#1e293b', cardHover: '#334155',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Link previews and indexing -->
+    <link rel="canonical" href="https://scab24.github.io/tools/archmap.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sergio Corrales">
+    <meta property="og:title" content="ArchMap - Architecture verification for multi-language code | Sergio Corrales">
+    <meta property="og:description" content="ArchMap turns a multi-language codebase into a live, compiler-backed graph, checks it against a declared architecture, catches duplicated logic and guides ports between languages.">
+    <meta property="og:url" content="https://scab24.github.io/tools/archmap.html">
+    <meta property="og:image" content="https://scab24.github.io/images/archmap/og.jpg">
+    <meta property="og:image:width" content="1600">
+    <meta property="og:image:height" content="880">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@Seecoalba">
+    <meta name="twitter:creator" content="@Seecoalba">
+    <meta name="twitter:title" content="ArchMap - Architecture verification for multi-language code | Sergio Corrales">
+    <meta name="twitter:description" content="ArchMap turns a multi-language codebase into a live, compiler-backed graph, checks it against a declared architecture, catches duplicated logic and guides ports between languages.">
+    <meta name="twitter:image" content="https://scab24.github.io/images/archmap/og.jpg">
+
+    <style id="archmap-page">
+    .am-panel { border: 1px solid rgba(59,130,246,.14); background: rgba(15,23,42,.6); border-radius: 22px; }
+    .am-steps { counter-reset: s; }
+    .am-step { border-bottom: 1px solid rgba(148,163,184,.14); position: relative; }
+    .am-step:last-child { border-bottom: 0; }
+    .am-step button { all: unset; cursor: pointer; display: grid; grid-template-columns: 2.6rem 1fr; align-items: baseline;
+      width: 100%; padding: .85rem 0; box-sizing: border-box; }
+    .am-step .n { font-family: 'JetBrains Mono', monospace; font-size: .8rem; color: #475569; transition: color .3s; }
+    .am-step .t { font-size: 1.3rem; color: #64748b; transition: color .3s; }
+    .am-step .d { grid-column: 2; max-height: 0; overflow: hidden; opacity: 0; color: #94a3b8; font-size: .95rem; line-height: 1.6;
+      transition: max-height .45s ease, opacity .35s ease, padding .35s ease; }
+    .am-step.on .n { color: #60a5fa; } .am-step.on .t { color: #fff; }
+    .am-step.on .d { max-height: 15rem; opacity: 1; padding: .45rem 0 .5rem; }
+    .am-step .bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: #60a5fa; }
+    .am-step.on .bar { animation: am-bar var(--dur, 6s) linear forwards; }
+    .am-paused .am-step.on .bar { animation-play-state: paused; }
+    @keyframes am-bar { to { width: 100%; } }
+    .am-stage { position: relative; min-height: 30rem; border: 1px solid rgba(59,130,246,.14); border-radius: 18px; overflow: hidden;
+      background: radial-gradient(120% 90% at 50% 0%, rgba(59,130,246,.10), rgba(2,6,23,0) 60%), #060b18; }
+    .am-scene { display: none; position: absolute; inset: 0; padding: 2rem; }
+    .am-scene.on { display: block; }
+    .am-head { font-size: 1.05rem; color: #e2e8f0; margin-bottom: 1.6rem; }
+    .am-head b { font-family: 'JetBrains Mono', monospace; font-weight: 500; color: #60a5fa; font-size: 1.45rem; margin-right: .5rem; }
+    @keyframes am-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes am-pop { from { opacity: 0; } to { opacity: 1; } }
+    .am-chip.in { color: #93c5fd; border: 1px solid rgba(96,165,250,.45); } .am-chip.ex { color: #64748b; border: 1px solid rgba(100,116,139,.4); }
+    .am-chip.un { color: #fcd34d; border: 1px solid rgba(251,191,36,.4); }
+    @keyframes am-draw { to { stroke-dashoffset: 0; } }
+    .am-legend { display: flex; flex-wrap: wrap; gap: 1.1rem; margin-top: 1.4rem; font-size: .8rem; color: #94a3b8; }
+    .am-legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .4rem; vertical-align: -1px; }
+    /* restrained look: one accent, neutrals, no coloured chips */
+    .am-stage::before { content: ""; position: absolute; left: 50%; top: 58%; width: 135%; aspect-ratio: 1; transform: translate(-50%,-50%);
+      border-radius: 50%; border: 1px solid rgba(96,165,250,.35); box-shadow: 0 0 60px 6px rgba(59,130,246,.18), inset 0 0 80px 10px rgba(59,130,246,.08); pointer-events: none; }
+    .am-scene.on { display: flex; flex-direction: column; }
+    .am-scene > svg, .am-scene > .am-body { margin-block: auto; position: relative; }
+    .am-head { position: relative; margin-bottom: 0; font-size: 1.1rem; }
+    .am-head b.w { font-family: inherit; font-weight: 600; color: #fff; font-size: 1.1rem; margin-right: .35rem; }
+    .am-chip { font-family: 'JetBrains Mono', monospace; font-size: .68rem; border-radius: 4px;
+      padding: .12rem .5rem; color: #94a3b8; border: 1px solid rgba(148,163,184,.3); }
+    .am-chip.in { color: #bfdbfe; border-color: rgba(96,165,250,.6); }
+    .am-chip.un { color: #0b1326; background: #60a5fa; border-color: #60a5fa; }
+    .am-legend { position: relative; margin-top: 1.2rem; font-family: 'JetBrains Mono', monospace; font-size: .7rem; color: #64748b; }
+    .am-legend i { border-radius: 2px; }
+    .am-panel { border-radius: 14px; } .am-stage { border-radius: 10px; }
+    /* scenes, second pass */
+    .am-scene svg text { font-family: 'JetBrains Mono', monospace; }
+    .am-files { position: relative; font-family: 'JetBrains Mono', monospace; font-size: .92rem; }
+    .am-file { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: .62rem .9rem .62rem 1.1rem; border-left: 2px solid rgba(148,163,184,.18);
+      color: #64748b; opacity: 0; animation: am-in .4s ease forwards; }
+    .am-file.dir { color: #94a3b8; } .am-file.l1 { padding-left: 2.3rem; }
+    .am-file.in { animation: am-in .4s ease forwards, am-file-in .5s ease forwards; animation-delay: var(--d), calc(var(--d) + .9s); }
+    @keyframes am-file-in { to { color: #f1f5f9; border-left-color: #60a5fa; background: linear-gradient(90deg, rgba(59,130,246,.16), rgba(59,130,246,0) 70%); } }
+    .am-file em { font-style: normal; font-size: .7rem; color: #64748b; }
+    .am-file.in em { color: #93c5fd; }
+    .am-u .band { fill: rgba(148,163,184,.05); stroke: rgba(148,163,184,.12); }
+    .am-u .lbl { fill: #64748b; font-size: 9.5px; letter-spacing: .08em; }
+    .am-u rect.n { fill: #0b1326; stroke: rgba(148,163,184,.35); opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-u rect.m { fill: rgba(59,130,246,.10); stroke: rgba(96,165,250,.55); opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-u rect.gap { fill: #60a5fa; stroke: #93c5fd; opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-u text.t { fill: #cbd5e1; font-size: 10.5px; opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-u text.dk { fill: #0b1326; }
+    .am-u path.e { fill: none; stroke: rgba(148,163,184,.3); stroke-width: 1; stroke-dasharray: 200; stroke-dashoffset: 200; animation: am-draw .7s ease forwards; }
+    .am-u path.flow { fill: none; stroke: #60a5fa; stroke-width: 1.6; stroke-dasharray: 700; stroke-dashoffset: 700; animation: am-draw 1.6s ease forwards; }
+    .am-stage { min-height: 34rem; }
+    .am-scene > svg { max-height: calc(100% - 6.5rem); }
+    .am-scene > .am-legend { margin-top: .6rem; }
+    .am-u text.t { font-size: 12px; } .am-u .lbl { font-size: 10.5px; }
+    @media (max-width: 900px) { .am-stage { min-height: 24rem; } }
+    @media (prefers-reduced-motion: reduce) { .am-step.on .bar { animation: none; width: 100%; } }
+    .am-desc, .am-nav { display: none; }
+    /* Phones and tablets: the steps become a row of chips, with the text and the scene of the chosen step under it. */
+    @media (max-width: 1023px) {
+      #am-stepper { padding: 1rem; gap: 0; display: block; }
+      .am-steps { display: flex; gap: .5rem; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+        margin: 0 -1rem; padding: .15rem 1rem .2rem;
+        -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 1rem, #000 calc(100% - 3.2rem), transparent 100%);
+        mask-image: linear-gradient(90deg, transparent 0, #000 1rem, #000 calc(100% - 3.2rem), transparent 100%); }
+      .am-nav { display: flex; align-items: center; justify-content: space-between; margin: .8rem 0 1rem; }
+      .am-nav .c { font-family: 'JetBrains Mono', monospace; font-size: .72rem; letter-spacing: .06em; color: #64748b; text-transform: uppercase; }
+      .am-nav .c b { color: #e2e8f0; font-weight: 500; }
+      .am-nav .a { display: flex; gap: .5rem; }
+      .am-nav button { all: unset; cursor: pointer; width: 2.3rem; height: 2.3rem; border-radius: 999px; display: grid; place-items: center;
+        border: 1px solid rgba(148,163,184,.28); color: #cbd5e1; font-size: 1.05rem; line-height: 1; }
+      .am-nav button:active { background: rgba(59,130,246,.18); border-color: #60a5fa; }
+      .am-steps::-webkit-scrollbar { display: none; }
+      .am-step, .am-step:last-child { flex: none; border: 1px solid rgba(148,163,184,.2); border-radius: 999px; }
+      .am-step.on { border-color: #60a5fa; background: rgba(59,130,246,.14); }
+      .am-step button { display: flex; gap: .45rem; align-items: baseline; width: auto; padding: .42rem .85rem; }
+      .am-step .t { font-size: .9rem; }
+      .am-step .n { font-size: .7rem; }
+      .am-step .d, .am-step .bar { display: none; }
+      .am-desc { display: block; color: #94a3b8; font-size: .97rem; line-height: 1.6; margin: 0 0 1.2rem; }
+      .am-desc b { color: #60a5fa; font-family: 'JetBrains Mono', monospace; font-size: .62rem; letter-spacing: .08em;
+        font-weight: 500; border: 1px solid rgba(96,165,250,.45); border-radius: 3px; padding: .1rem .35rem; margin-right: .45rem; }
+      .am-stage { min-height: 0; }
+      .am-scene { position: static; inset: auto; padding: 1.1rem; }
+      .am-scene.on { min-height: 0; gap: 1.1rem; }
+      .am-scene > svg, .am-scene > .am-body { margin-block: 0; }
+      .am-stage::before { opacity: .45; }
+      .am-scene > svg { max-height: none; width: 100%; height: auto; }
+    }
+    /* Phones: a diagram keeps a readable size and is dragged sideways inside its scene. */
+    @media (max-width: 700px) {
+      .am-scene { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .am-scene > svg { width: 33rem; max-width: none; flex: none; }
+      .am-scene > .am-head, .am-scene > .am-legend { position: sticky; left: 0; }
+      .am-scene:has(> svg)::after { content: "Drag the diagram sideways to see all of it"; position: sticky; left: 0;
+        font-size: .72rem; color: #64748b; }
+    }
+    .am-code { position: relative; margin: 0; border: 1px solid rgba(148,163,184,.16); border-radius: 6px; background: rgba(3,7,18,.82); padding: 1rem 1.1rem;
+      font-family: 'JetBrains Mono', monospace; font-size: .76rem; line-height: 1.75; color: #94a3b8; overflow-x: auto; }
+    .am-code span.l { display: block; white-space: pre; opacity: 0; animation: am-in .35s ease forwards; }
+    .am-code b { color: #93c5fd; font-weight: 500; } .am-code i { color: #e2e8f0; font-style: normal; }
+    .am-code em { color: #f87171; font-style: normal; }
+    .am-u rect.bad { fill: rgba(248,113,113,.10); stroke: rgba(248,113,113,.75); opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-u path.bad { fill: none; stroke: #f87171; stroke-width: 1.6; stroke-dasharray: 5 4; opacity: 0; animation: am-pop .5s ease forwards; }
+    .am-u text.t { font-size: 14px; }
+    .am-u text.s { fill: #7f8ea3; font-size: 12px; opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-u text.k { fill: #93c5fd; font-size: 13px; opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-u text.r { fill: #fca5a5; font-size: 13px; opacity: 0; animation: am-pop .4s ease forwards; }
+    .am-shot { display: block; width: 100%; padding: 0; border: 1px solid rgba(59,130,246,.14); border-radius: 10px; overflow: hidden; background: #1c1b19; }
+    .am-shot img { width: 100%; height: auto; display: block; }
+    .am-shot:focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; }
+
+    </style>
+</head>
+<body class="bg-surface text-gray-300 font-sans antialiased">
+    <div id="scroll-progress"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full bg-surface/80 backdrop-blur-xl border-b border-gray-800/50 z-50">
+        <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="../index.html" class="font-mono text-lg font-bold text-white">SC<span class="text-primary">.</span></a>
+            <a href="../index.html#tools" class="back-link">&larr; Back</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Hero -->
+        <section class="tool-page-hero pt-28 pb-16 px-6">
+            <div class="max-w-4xl mx-auto text-center">
+                <div class="inline-flex items-center gap-2 bg-card border border-gray-800 rounded-full px-4 py-2 mb-6">
+                    <span class="w-2 h-2 bg-yellow-400 rounded-full"></span>
+                    <span class="text-gray-400 text-sm">Private. In active development</span>
+                </div>
+                <h1 class="text-4xl md:text-6xl font-bold text-white mb-4">ArchMap</h1>
+                <p class="text-xl text-gray-400 max-w-3xl mx-auto mb-8">An architecture verification engine for multi-language codebases. It turns the code into a live graph, checks its dependencies and call paths against the architecture you declare, catches duplicated logic and guides ports from one language to another.</p>
+                <div class="flex flex-wrap justify-center gap-3 mb-8">
+                    <a href="#how-it-works" class="rounded-full bg-primary hover:bg-accent text-white text-sm font-semibold px-6 py-3 transition">See how it works</a>
+                    <a href="#the-map" class="rounded-full border border-gray-700 hover:border-primary text-gray-200 text-sm font-semibold px-6 py-3 transition">See the map</a>
+                </div>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <span class="tag tag-tooling">Built in Rust</span>
+                    <span class="tag tag-evm">Solidity</span>
+                    <span class="tag">Rust</span>
+                    <span class="tag">TypeScript</span>
+                    <span class="tag">Aiken</span>
+                    <span class="tag tag-tooling">MCP</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Why -->
+        <section id="why" class="methodology-section py-16 px-6">
+            <div class="max-w-3xl mx-auto text-center">
+                <h2 class="text-2xl font-bold text-white mb-4">Code changes faster than anyone can review it</h2>
+                <p class="text-gray-400 leading-relaxed">The rules of a system usually live in a diagram, a document or somebody's head. Nothing fails when a change breaks one of them, or when the same logic is written a second time, and coding agents now make both happen faster. ArchMap keeps the whole system mapped, turns its rules into a file and checks them against the code itself.</p>
+            </div>
+        </section>
+
+        <div class="section-divider max-w-4xl mx-auto"></div>
+
+        <!-- The map -->
+        <section id="the-map" class="py-20 px-6" aria-labelledby="map-title">
+            <div class="max-w-6xl mx-auto">
+                <div class="max-w-3xl mx-auto text-center mb-10">
+                    <h2 id="map-title" class="text-2xl font-bold text-white mb-4">A whole system on one live map</h2>
+                    <p class="text-gray-400 leading-relaxed">These are real screens of ArchMap reading its own code. The map follows the repository while it is edited, and every box opens down to the function and its line.</p>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                    <div class="feature-card text-center"><p class="text-2xl md:text-3xl font-bold text-white">624</p><p class="text-gray-400 text-sm mt-1">files</p></div><div class="feature-card text-center"><p class="text-2xl md:text-3xl font-bold text-white">4,530</p><p class="text-gray-400 text-sm mt-1">functions</p></div><div class="feature-card text-center"><p class="text-2xl md:text-3xl font-bold text-white">16,270</p><p class="text-gray-400 text-sm mt-1">symbols</p></div><div class="feature-card text-center"><p class="text-2xl md:text-3xl font-bold text-white">137,392</p><p class="text-gray-400 text-sm mt-1">relations</p></div>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <figure class="m-0 md:col-span-2">
+                        <button type="button" class="am-shot zoomable" onclick="openImageModal(this.querySelector('img').src)" aria-label="Enlarge: The system in layers"><img src="../images/archmap/layers.webp" alt="Map of ArchMap: eleven parts in four layers, from the command line down to the foundations" width="2000" height="1100" loading="lazy"></button>
+                        <figcaption class="mt-3"><span class="text-white font-semibold">The system in layers</span><span class="block text-gray-400 text-sm leading-relaxed mt-1">Eleven parts in four layers, from the entry points to the foundations. The panel lists what breaks a rule and what could not be checked.</span></figcaption>
+                    </figure>
+                    <figure class="m-0">
+                        <button type="button" class="am-shot zoomable" onclick="openImageModal(this.querySelector('img').src)" aria-label="Enlarge: One type at a time"><img src="../images/archmap/type.webp" alt="The type Walked with its eight functions, the five types that use it and the twelve it uses" width="2000" height="1098" style="aspect-ratio:2000/1054;object-fit:cover;object-position:top" loading="lazy"></button>
+                        <figcaption class="mt-3"><span class="text-white font-semibold">One type at a time</span><span class="block text-gray-400 text-sm leading-relaxed mt-1">The functions of a type with their lines, the five types that use it and the twelve it uses. One click opens the code in the editor.</span></figcaption>
+                    </figure>
+                    <figure class="m-0">
+                        <button type="button" class="am-shot zoomable" onclick="openImageModal(this.querySelector('img').src)" aria-label="Enlarge: Every dependency in a grid"><img src="../images/archmap/matrix.webp" alt="Dependency matrix of the daemon: 18 elements, 53 dependencies, 14 of them going upward" width="2000" height="1054" style="aspect-ratio:2000/1054;object-fit:cover;object-position:top" loading="lazy"></button>
+                        <figcaption class="mt-3"><span class="text-white font-semibold">Every dependency in a grid</span><span class="block text-gray-400 text-sm leading-relaxed mt-1">Who uses whom inside one part, and how much: 18 elements and 53 dependencies. The amber cells are the ones that go upward.</span></figcaption>
+                    </figure>
+                    <figure class="m-0 md:col-span-2">
+                        <button type="button" class="am-shot zoomable" onclick="openImageModal(this.querySelector('img').src)" aria-label="Enlarge: One part followed through the system"><img src="../images/archmap/expanded.webp" alt="Expanded map with the connections of Daemon Query drawn and everything unrelated dimmed" width="2000" height="1462" loading="lazy"></button>
+                        <figcaption class="mt-3"><span class="text-white font-semibold">One part followed through the system</span><span class="block text-gray-400 text-sm leading-relaxed mt-1">Each part opened to its types. The calls and uses of the selected one are drawn, and what it does not touch is dimmed.</span></figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <div class="section-divider max-w-4xl mx-auto"></div>
+
+        <!-- How it works -->
+        <section id="how-it-works" class="py-20 px-6" aria-labelledby="how-title">
+            <div class="max-w-6xl mx-auto">
+                <div class="max-w-3xl mx-auto text-center mb-12">
+                    <h2 id="how-title" class="text-2xl font-bold text-white mb-4">From a declared model to a line of code</h2>
+                    <p class="text-gray-400 leading-relaxed">You write the model once. ArchMap reads the code, compares the two and keeps comparing them while the code changes.</p>
+                </div>
+                <div class="am-panel p-6 md:p-10 grid lg:grid-cols-[1fr_1.15fr] gap-8 lg:gap-12" id="am-stepper">
+                    <ol class="am-steps list-none p-0 m-0">
+                        <li class="am-step on" data-i="0">
+                            <button type="button" aria-expanded="true">
+                                <span class="n">01</span>
+                                <span class="t">Declare.</span>
+                                <span class="d">The parts of the system, what each may depend on and the call paths that must exist are written in one file, <code>architecture.yaml</code>, next to the code.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                        <li class="am-step" data-i="1">
+                            <button type="button" aria-expanded="false">
+                                <span class="n">02</span>
+                                <span class="t">Read.</span>
+                                <span class="d">Each language is read with its own tooling: solc, rust-analyzer, the TypeScript checker, the aiken compiler. The result is a set of facts: the symbols of the code and the relations between them, each with its file and line.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                        <li class="am-step" data-i="2">
+                            <button type="button" aria-expanded="false">
+                                <span class="n">03</span>
+                                <span class="t">Link.</span>
+                                <span class="d">Code in one language is linked to the code that serves it in another only when both name the same key: an HTTP route, a function selector, an event topic, a queue. A similar name is never enough.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                        <li class="am-step" data-i="3">
+                            <button type="button" aria-expanded="false">
+                                <span class="n">04</span>
+                                <span class="t">Check.</span>
+                                <span class="d">Every rule is judged on those facts. A break is reported with the call that causes it, at its file, line and column, and the command exits with an error, so it can run in CI. Findings accepted as debt are recorded, and only new ones fail.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                        <li class="am-step" data-i="4">
+                            <button type="button" aria-expanded="false">
+                                <span class="n">05</span>
+                                <span class="t">Follow.</span>
+                                <span class="d">A flow is a business process written as steps. ArchMap looks for each step in the code and marks it proven, with the calls that prove it, or missing. ArchMap can also draft the flows itself, from the entry points of the code.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                        <li class="am-step" data-i="5">
+                            <button type="button" aria-expanded="false">
+                                <span class="n">06</span>
+                                <span class="t">Reuse.</span>
+                                <span class="d">Functions that repeat existing logic are found by what they do: the calls, types and literals they share. An agent can describe a function before writing it and learn that it already exists, and a rule can block every new copy.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                        <li class="am-step" data-i="6">
+                            <button type="button" aria-expanded="false">
+                                <span class="n">07</span>
+                                <span class="t">Stay live.</span>
+                                <span class="d">A background process watches the repository and reads again only the files that changed. The web map, the command line and 22 read-only MCP tools for coding agents all answer from that same index.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                        <li class="am-step" data-i="7">
+                            <button type="button" aria-expanded="false">
+                                <span class="n">08</span>
+                                <span class="t">Port.</span>
+                                <span class="d">A codebase moves to another language in the order its dependencies ask for. Each behaviour of the source is paired with its counterpart, the decision behind it and its tests, and goes stale when either side changes. Only a person can confirm a decision.</span>
+                            </button>
+                            <span class="bar"></span>
+                        </li>
+                    </ol>
+                    <div class="am-nav"><span class="c">Step <b id="am-count">1</b> of 8</span><span class="a"><button type="button" id="am-prev" aria-label="Previous step">&larr;</button><button type="button" id="am-next" aria-label="Next step">&rarr;</button></span></div>
+                    <p class="am-desc" id="am-desc"></p>
+                    <div class="am-stage" aria-live="polite">
+                        <div class="am-scene on" data-i="0"><p class="am-head"><b class="w">architecture.yaml,</b> the model in one file</p><div class="am-body"><pre class="am-code"><span class="l" style="animation-delay:0.00s"><b>elements:</b></span><span class="l" style="animation-delay:0.10s">  - { id: <i>router</i>, sources: ["src/Router.sol"] }</span><span class="l" style="animation-delay:0.20s">  - { id: <i>vault</i>,  sources: ["src/Vault.sol"] }</span><span class="l" style="animation-delay:0.30s">  - { id: <i>oracle</i>, sources: ["lib/oracle/**"] }</span><span class="l" style="animation-delay:0.40s"> </span><span class="l" style="animation-delay:0.50s"><b>rules:</b></span><span class="l" style="animation-delay:0.60s">  - id: <i>router-not-oracle</i></span><span class="l" style="animation-delay:0.70s">    kind: forbidden</span><span class="l" style="animation-delay:0.80s">    from: { element: router }</span><span class="l" style="animation-delay:0.90s">    to:   { element: oracle }</span><span class="l" style="animation-delay:1.00s"> </span><span class="l" style="animation-delay:1.10s"><b>flows:</b></span><span class="l" style="animation-delay:1.20s">  - id: <i>priced-save</i></span><span class="l" style="animation-delay:1.30s">    steps: [ … ]   # save → deposit → oracle</span></pre></div></div>
+                        <div class="am-scene" data-i="1"><p class="am-head"><b>12,404</b>relations read in OpenZeppelin Contracts</p><svg class="am-u" viewBox="0 0 640 430" width="100%" role="img" aria-label="Four languages, each read by its own compiler or analyser, become one set of facts"><rect class="n" x="8" y="35" width="112" height="44" rx="4" style="animation-delay:0.00s"/><text class="t" x="64.0" y="61.0" text-anchor="middle" style="animation-delay:0.00s">Solidity</text><path class="e" d="M120,57 L150,57" style="animation-delay:0.50s"/><rect class="m" x="150" y="35" width="204" height="44" rx="4" style="animation-delay:0.70s"/><text class="t" x="252.0" y="61.0" text-anchor="middle" style="animation-delay:0.70s">solc, through Foundry</text><path class="flow" d="M354,57 C400,57 390,199 440,199" style="animation-delay:1.20s"/><rect class="n" x="8" y="130" width="112" height="44" rx="4" style="animation-delay:0.12s"/><text class="t" x="64.0" y="156.0" text-anchor="middle" style="animation-delay:0.12s">Rust</text><path class="e" d="M120,152 L150,152" style="animation-delay:0.60s"/><rect class="m" x="150" y="130" width="204" height="44" rx="4" style="animation-delay:0.82s"/><text class="t" x="252.0" y="156.0" text-anchor="middle" style="animation-delay:0.82s">rust-analyzer</text><path class="flow" d="M354,152 C400,152 390,199 440,199" style="animation-delay:1.30s"/><rect class="n" x="8" y="225" width="112" height="44" rx="4" style="animation-delay:0.24s"/><text class="t" x="64.0" y="251.0" text-anchor="middle" style="animation-delay:0.24s">TypeScript</text><path class="e" d="M120,247 L150,247" style="animation-delay:0.70s"/><rect class="m" x="150" y="225" width="204" height="44" rx="4" style="animation-delay:0.94s"/><text class="t" x="252.0" y="251.0" text-anchor="middle" style="animation-delay:0.94s">TypeScript checker</text><path class="flow" d="M354,247 C400,247 390,199 440,199" style="animation-delay:1.40s"/><rect class="n" x="8" y="320" width="112" height="44" rx="4" style="animation-delay:0.36s"/><text class="t" x="64.0" y="346.0" text-anchor="middle" style="animation-delay:0.36s">Aiken</text><path class="e" d="M120,342 L150,342" style="animation-delay:0.80s"/><rect class="m" x="150" y="320" width="204" height="44" rx="4" style="animation-delay:1.06s"/><text class="t" x="252.0" y="346.0" text-anchor="middle" style="animation-delay:1.06s">aiken compiler</text><path class="flow" d="M354,342 C400,342 390,199 440,199" style="animation-delay:1.50s"/><rect class="gap" x="440" y="160" width="192" height="78" rx="4" style="animation-delay:1.90s"/><text class="t dk" x="536.0" y="203.0" text-anchor="middle" style="animation-delay:1.90s">Facts</text><text class="t dk" x="536" y="222" text-anchor="middle" style="animation-delay:1.90s">symbols and relations</text><text class="s" x="536" y="266" text-anchor="middle" style="animation-delay:2.30s">calls · reads · writes</text><text class="s" x="536" y="284" text-anchor="middle" style="animation-delay:2.40s">inherits · emits · uses</text></svg></div>
+                        <div class="am-scene" data-i="2"><p class="am-head"><b class="w">One path</b> from the page to the contract</p><svg class="am-u" viewBox="0 0 640 430" width="100%" role="img" aria-label="A web form calls an API route and the API calls a Solidity function; each jump is joined by an identical key"><rect class="band" x="0" y="30" width="640" height="104" rx="4"/><text class="lbl" x="12" y="48">WEB · TYPESCRIPT</text><rect class="band" x="0" y="160" width="640" height="104" rx="4"/><text class="lbl" x="12" y="178">API · TYPESCRIPT</text><rect class="band" x="0" y="290" width="640" height="104" rx="4"/><text class="lbl" x="12" y="308">CONTRACTS · SOLIDITY</text><rect class="n" x="40" y="68" width="150" height="40" rx="4" style="animation-delay:0.00s"/><text class="t" x="115.0" y="92.0" text-anchor="middle" style="animation-delay:0.00s">OrderForm</text><rect class="m" x="340" y="68" width="220" height="40" rx="4" style="animation-delay:0.40s"/><text class="t" x="450.0" y="92.0" text-anchor="middle" style="animation-delay:0.40s">fetch POST /api/orders</text><path class="e" d="M190,88 L340,88" style="animation-delay:0.20s"/><path class="flow" d="M450,108 C450,150 115,150 115,198" style="animation-delay:0.90s"/><text class="k" x="466" y="151" text-anchor="start" style="animation-delay:1.30s">same key: route</text><rect class="n" x="40" y="198" width="150" height="40" rx="4" style="animation-delay:1.40s"/><text class="t" x="115.0" y="222.0" text-anchor="middle" style="animation-delay:1.40s">route handler</text><path class="e" d="M190,218 L340,218" style="animation-delay:1.60s"/><rect class="m" x="340" y="198" width="220" height="40" rx="4" style="animation-delay:1.80s"/><text class="t" x="450.0" y="222.0" text-anchor="middle" style="animation-delay:1.80s">placeOrder()</text><path class="flow" d="M450,238 C450,282 230,282 230,328" style="animation-delay:2.20s"/><text class="k" x="466" y="281" text-anchor="start" style="animation-delay:2.60s">same key: selector</text><rect class="gap" x="110" y="328" width="240" height="44" rx="4" style="animation-delay:2.80s"/><text class="t dk" x="230.0" y="354.0" text-anchor="middle" style="animation-delay:2.80s">OrderBook.placeOrder</text></svg></div>
+                        <div class="am-scene" data-i="3"><p class="am-head"><b class="w">The break,</b> at its line</p><div class="am-body"><pre class="am-code"><span class="l" style="animation-delay:0.00s"><i>$ archmap check</i></span><span class="l" style="animation-delay:0.14s"> </span><span class="l" style="animation-delay:0.28s"><em>error</em> new divergence <i>router → oracle</i> (calls)</span><span class="l" style="animation-delay:0.42s">  cause router-not-oracle</span><span class="l" style="animation-delay:0.56s">  Router::price(address)</span><span class="l" style="animation-delay:0.70s">    → IOracle::price()</span><span class="l" style="animation-delay:0.84s">  <b>src/Router.sol:40:16</b></span><span class="l" style="animation-delay:0.98s"> </span><span class="l" style="animation-delay:1.12s"><em>error</em> new flow_broken <i>priced-save@quote</i></span><span class="l" style="animation-delay:1.26s">  no_path</span><span class="l" style="animation-delay:1.40s"> </span><span class="l" style="animation-delay:1.54s">X 2 errors   ! 0 new warnings   - 0 baselined</span><span class="l" style="animation-delay:1.68s">Exit 1</span></pre></div></div>
+                        <div class="am-scene" data-i="4"><p class="am-head"><b class="w">priced-save:</b> step 1 proven, step 2 missing</p><svg class="am-u" viewBox="0 0 640 310" width="100%" role="img" aria-label="A flow of two steps: Router to Vault is proven in the code, Vault to Oracle has no path, and Router calls Oracle directly"><rect class="m" x="230" y="26" width="180" height="58" rx="4" style="animation-delay:0.00s"/><text class="t" x="320.0" y="52.0" text-anchor="middle" style="animation-delay:0.00s">Router</text><text class="s" x="320.0" y="67.0" text-anchor="middle" style="animation-delay:0.00s">save()</text><path class="flow" d="M320,84 C320,140 170,130 170,186" style="animation-delay:0.50s"/><text class="k" x="196" y="136" text-anchor="end" style="animation-delay:1.00s">1  deposit</text><rect class="m" x="80" y="186" width="180" height="58" rx="4" style="animation-delay:1.10s"/><text class="t" x="170.0" y="212.0" text-anchor="middle" style="animation-delay:1.10s">Vault</text><text class="s" x="170.0" y="227.0" text-anchor="middle" style="animation-delay:1.10s">deposit()</text><path class="bad" d="M260,215 L396,215" style="animation-delay:1.70s"/><text class="r" x="328" y="204" text-anchor="middle" style="animation-delay:1.90s">2  quote</text><rect class="bad" x="396" y="186" width="180" height="58" rx="4" style="animation-delay:2.10s"/><text class="t" x="486.0" y="212.0" text-anchor="middle" style="animation-delay:2.10s">Oracle</text><text class="s" x="486.0" y="227.0" text-anchor="middle" style="animation-delay:2.10s">price()</text><path class="e" d="M410,55 C486,55 486,120 486,186" style="animation-delay:2.60s"/><text class="s" x="500" y="112" text-anchor="start" style="animation-delay:2.80s">called directly</text><text class="k" x="170" y="282" text-anchor="middle" style="animation-delay:2.40s">proven in the code</text><text class="r" x="486" y="282" text-anchor="middle" style="animation-delay:2.40s">no path in the code</text></svg></div>
+                        <div class="am-scene" data-i="5"><p class="am-head"><b class="w">The same logic,</b> written twice</p><div class="am-body"><pre class="am-code"><span class="l" style="animation-delay:0.00s"><i>$ archmap query similar config_path</i></span><span class="l" style="animation-delay:0.13s"> </span><span class="l" style="animation-delay:0.26s"><em>idiom gate</em> strip_prefix: 2 functions</span><span class="l" style="animation-delay:0.39s">  <b>src/cache.rs:2:5</b></span><span class="l" style="animation-delay:0.52s">    url.strip_prefix("file:")</span><span class="l" style="animation-delay:0.65s">  <b>src/config.rs:2:5</b></span><span class="l" style="animation-delay:0.78s">    url.strip_prefix("file:")</span><span class="l" style="animation-delay:0.91s"> </span><span class="l" style="animation-delay:1.04s"># architecture.yaml</span><span class="l" style="animation-delay:1.17s">- id: <i>no-copies</i></span><span class="l" style="animation-delay:1.30s">  kind: <b>no_duplicate</b></span><span class="l" style="animation-delay:1.43s">  in: code</span><span class="l" style="animation-delay:1.56s">  severity: error</span></pre></div></div>
+                        <div class="am-scene" data-i="6"><p class="am-head"><b class="w">One index,</b> kept current while you edit</p><div class="am-body"><div class="am-files"><div class="am-file dir" style="--d:0.00s;animation-delay:0.00s"><span>src/</span><em></em></div><div class="am-file l1 in" style="--d:0.10s;animation-delay:0.10s, 1.00s"><span>Router.sol</span><em>saved, read again</em></div><div class="am-file l1" style="--d:0.20s;animation-delay:0.20s"><span>Vault.sol</span><em>kept</em></div><div class="am-file l1" style="--d:0.30s;animation-delay:0.30s"><span>lib/oracle/</span><em>kept</em></div><div class="am-file dir" style="--d:0.70s;animation-delay:0.70s"><span>answered from the index</span><em></em></div><div class="am-file l1 in" style="--d:0.80s;animation-delay:0.80s, 1.70s"><span>archmap web</span><em>the live map</em></div><div class="am-file l1 in" style="--d:0.95s;animation-delay:0.95s, 1.85s"><span>archmap query</span><em>callers, impact, paths</em></div><div class="am-file l1 in" style="--d:1.10s;animation-delay:1.10s, 2.00s"><span>archmap mcp</span><em>coding agents</em></div></div></div></div>
+                        <div class="am-scene" data-i="7"><p class="am-head"><b class="w">Solidity to Aiken,</b> behaviour by behaviour</p><div class="am-body"><div class="am-files"><div class="am-file in" style="--d:0.00s;animation-delay:0.00s, 0.90s"><span>fee split</span><span class="am-chip in">evidenced</span></div><div class="am-file in" style="--d:0.18s;animation-delay:0.18s, 1.08s"><span>claim, net of fees</span><span class="am-chip in">linked</span></div><div class="am-file" style="--d:0.36s;animation-delay:0.36s"><span>claim before the cliff</span><span class="am-chip un">stale</span></div><div class="am-file" style="--d:0.54s;animation-delay:0.54s"><span>revoke</span><span class="am-chip ex">decided</span></div><div class="am-file" style="--d:0.72s;animation-delay:0.72s"><span>rounding of the last claim</span><span class="am-chip ex">open</span></div></div><div class="am-legend"><span>evidenced: confirmed, with its tests</span><span>stale: the code changed since</span><span>open: nobody claimed it yet</span></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="section-divider max-w-4xl mx-auto"></div>
+
+        <!-- Principles -->
+        <section id="principles" class="py-20 px-6" aria-labelledby="principles-title">
+            <div class="max-w-5xl mx-auto">
+                <div class="max-w-3xl mx-auto text-center mb-12">
+                    <h2 id="principles-title" class="text-2xl font-bold text-white mb-4">Built on evidence</h2>
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="feature-card">
+                        <h3 class="text-white font-semibold text-lg mb-3">It sees what the compiler sees</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed">Calls, overloads and inheritance come from each language's own compiler or analyser. A faster reader, from the text alone, gives the structure when that tool cannot run.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="text-white font-semibold text-lg mb-3">Nothing is guessed</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed">A call it cannot follow, such as one through a function parameter, is listed as unresolved. It never becomes a link because two names look alike.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="text-white font-semibold text-lg mb-3">Every finding has a place</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed">A broken rule names the caller, the callee, the file and the line. A proven step of a flow shows the calls that prove it.</p>
+                    </div>
+                    <div class="feature-card">
+                        <h3 class="text-white font-semibold text-lg mb-3">Agents read, people decide</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed">The web map and the MCP tools never change the repository. An agent can ask who calls a function or what a change reaches, but it cannot confirm a decision.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="section-divider max-w-4xl mx-auto"></div>
+
+        <!-- Scope -->
+        <section id="where-it-applies" class="py-20 px-6" aria-labelledby="scope-title">
+            <div class="max-w-5xl mx-auto">
+                <div class="max-w-3xl mx-auto text-center mb-12">
+                    <h2 id="scope-title" class="text-2xl font-bold text-white mb-4">Where it applies</h2>
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="use-case-card"><h4>Security review</h4><p class="text-gray-400 text-sm leading-relaxed">Rules can state who may reach a contract, or that every external function checks its caller, emits an event or applies a modifier. The functions that do not are listed, each at its line.</p></div>
+                    <div class="use-case-card"><h4>Systems in several languages</h4><p class="text-gray-400 text-sm leading-relaxed">A web page, an API and a contract are read as one system, so a call to a function the contract no longer has is a finding.</p></div>
+                    <div class="use-case-card"><h4>Work with coding agents</h4><p class="text-gray-400 text-sm leading-relaxed">An agent asks who calls a function, what a change reaches and whether the logic already exists, before it writes. What it writes is then checked against the same rules.</p></div>
+                    <div class="use-case-card"><h4>Ports between languages</h4><p class="text-gray-400 text-sm leading-relaxed">A port advances phase by phase, with a record of what is decided, what is tested and what stopped matching. The maths can be held to the same test vectors on both sides.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="section-divider max-w-4xl mx-auto"></div>
+
+        <!-- Direction -->
+        <section id="direction" class="py-20 px-6" aria-labelledby="direction-title">
+            <div class="max-w-5xl mx-auto">
+                <div class="max-w-3xl mx-auto text-center mb-12">
+                    <h2 id="direction-title" class="text-2xl font-bold text-white mb-4">From structure to behaviour</h2>
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="feature-card">
+                        <p class="text-primary text-xs font-mono mb-2">Today</p>
+                        <h3 class="text-white font-semibold text-lg mb-3">Structure is verified</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed">Rules and flows are judged on the call graph: which function calls which, and what each one reads and writes. The branches inside a function are not analysed, so ArchMap does not prove yet that a behaviour is correct. It runs on macOS.</p>
+                    </div>
+                    <div class="feature-card">
+                        <p class="text-primary text-xs font-mono mb-2">Planned</p>
+                        <h3 class="text-white font-semibold text-lg mb-3">Formal verification, starting with ports</h3>
+                        <p class="text-gray-400 text-sm leading-relaxed">A port already pairs each behaviour of the source with its target, what it protects and its test vectors. That pairing is the starting point to state equivalence as a property and prove it, where today it is tested and reviewed.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Closing -->
+        <section class="py-20 px-6">
+            <div class="max-w-3xl mx-auto text-center">
+                <h2 class="text-2xl font-bold text-white mb-4">Interested in ArchMap?</h2>
+                <p class="text-gray-400 leading-relaxed mb-8">ArchMap is developed by Sergio Corrales and its source is not public. Questions about how it works are welcome.</p>
+                <div class="flex flex-wrap justify-center gap-3 mb-8">
+                    <a href="mailto:git.seco@protonmail.com" class="rounded-full bg-primary hover:bg-accent text-white text-sm font-semibold px-6 py-3 transition">Write to me</a>
+                    <a href="../index.html#tools" class="rounded-full border border-gray-700 hover:border-primary text-gray-200 text-sm font-semibold px-6 py-3 transition">View all tools</a>
+                </div>
+                <p class="text-gray-500 text-sm">
+                    <a href="mailto:git.seco@protonmail.com" class="hover:text-accent transition mx-3">git.seco@protonmail.com</a>
+                    <a href="https://x.com/Seecoalba" target="_blank" rel="noopener" class="hover:text-accent transition mx-3">X</a>
+                    <a href="https://www.linkedin.com/in/sergio-corrales-alonso-barajas-52b6911a0/" target="_blank" rel="noopener" class="hover:text-accent transition mx-3">LinkedIn</a>
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-800/50 py-8 px-6">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <p class="text-gray-400 text-sm">&copy; 2026 Sergio Corrales</p>
+            <a href="../index.html" class="text-gray-400 hover:text-accent text-sm transition">Back to Portfolio</a>
+        </div>
+    </footer>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="image-modal" onclick="closeImageModal()">
+        <button class="close-btn" onclick="closeImageModal()" aria-label="Close">&times;</button>
+        <img id="modalImage" src="" alt="Enlarged view">
+    </div>
+
+    <script>
+        function openImageModal(src) {
+            document.getElementById('modalImage').src = src;
+            document.getElementById('imageModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeImageModal() {
+            document.getElementById('imageModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeImageModal(); });
+    </script>
+    <script id="archmap-stepper">
+    (function () {
+      var root = document.getElementById('am-stepper'); if (!root) return;
+      var steps = [].slice.call(root.querySelectorAll('.am-step')), scenes = [].slice.call(root.querySelectorAll('.am-scene'));
+      var compact = matchMedia('(max-width: 1023px)');
+      var DUR = 7000, timer = null, cur = 0, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      root.style.setProperty('--dur', DUR + 'ms');
+      function show(i, user) {
+        cur = i;
+        steps.forEach(function (s, k) { s.classList.toggle('on', k === i); s.querySelector('button').setAttribute('aria-expanded', k === i); });
+        var on = steps[i], list = on.parentNode, desc = document.getElementById('am-desc');
+        if (desc) { desc.innerHTML = on.querySelector('.d').innerHTML; }
+        if (list.scrollWidth > list.clientWidth) { var lr = list.getBoundingClientRect(), cr = on.getBoundingClientRect(); list.scrollLeft += (cr.left + cr.width / 2) - (lr.left + lr.width / 2); }
+        var cnt = document.getElementById('am-count'); if (cnt) { cnt.textContent = i + 1; }
+        scenes.forEach(function (s, k) {
+          s.classList.toggle('on', k === i);
+        });
+        clearTimeout(timer);
+        if (!reduce && !compact.matches && !root.classList.contains('am-paused')) { timer = setTimeout(function () { show((cur + 1) % steps.length); }, DUR); }
+      }
+      steps.forEach(function (s, k) { s.querySelector('button').addEventListener('click', function () { show(k, true); }); });
+      root.addEventListener('mouseenter', function () { root.classList.add('am-paused'); clearTimeout(timer); });
+      root.addEventListener('mouseleave', function () { root.classList.remove('am-paused'); show(cur); });
+      (function () { var d0 = document.getElementById('am-desc'); if (d0) { d0.innerHTML = steps[0].querySelector('.d').innerHTML; } })();
+      document.getElementById('am-prev').addEventListener('click', function () { show((cur + steps.length - 1) % steps.length, true); });
+      document.getElementById('am-next').addEventListener('click', function () { show((cur + 1) % steps.length, true); });
+      var started = false;
+      new IntersectionObserver(function (e) { if (e[0].isIntersecting && !started) { started = true; show(0); } }, { threshold: 0.25 }).observe(root);
+    })();
+    </script>
+    <script src="../js/main.js"></script>
+    <script src="../js/anchors.js" defer></script>
+</body>
+</html>

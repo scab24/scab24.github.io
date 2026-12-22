@@ -134,7 +134,7 @@
             <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-12">
                 <div class="fade-up"><p class="stat-number text-4xl font-bold font-mono" data-target="31">0</p><p class="text-gray-500 text-sm mt-1">Private Audits</p></div>
                 <div class="fade-up"><p class="stat-number text-4xl font-bold font-mono" data-target="245">0</p><p class="text-gray-500 text-sm mt-1">Vulnerabilities Found</p></div>
-                <div class="fade-up"><p class="stat-number text-4xl font-bold font-mono" data-target="5">0</p><p class="text-gray-500 text-sm mt-1">Security Tools Built</p></div>
+                <div class="fade-up"><p class="stat-number text-4xl font-bold font-mono" data-target="6">0</p><p class="text-gray-500 text-sm mt-1">Security Tools Built</p></div>
                 <div class="fade-up"><p class="stat-number text-4xl font-bold font-mono" data-target="12">0</p><p class="text-gray-500 text-sm mt-1">Protocols Developed</p></div>
             </div>
             <div class="flex justify-center gap-6">
@@ -161,7 +161,7 @@
                         Head of Security at Kenomic and security researcher working across smart contract security, protocol engineering and security tooling for EVM and Non-EVM ecosystems. Conducted 31+ private security audits, discovering over 245 vulnerabilities.
                     </p>
                     <p class="text-gray-400 leading-relaxed text-justify">
-                        Author of <span class="text-white font-medium">iLold</span> (execution path analyzer), <span class="text-white font-medium">Hypatia</span> (agentic vulnerability research system) and <span class="text-white font-medium">Eloizer</span> (Solana static analyzer). Co-author of <span class="text-white font-medium">Solaris</span> (coverage-guided fuzzer) and <span class="text-white font-medium">Radiant</span> (concolic execution engine) at Inversive Labs. Speaker at r2con 2025.
+                        Author of <span class="text-white font-medium">iLold</span> (execution path analyzer), <span class="text-white font-medium">Hypatia</span> (agentic vulnerability research system), <span class="text-white font-medium">ArchMap</span> (architecture verification engine for multi-language codebases) and <span class="text-white font-medium">Eloizer</span> (Solana static analyzer). Co-author of <span class="text-white font-medium">Solaris</span> (coverage-guided fuzzer) and <span class="text-white font-medium">Radiant</span> (concolic execution engine) at Inversive Labs. Speaker at r2con 2025.
                     </p>
                 </div>
 
@@ -251,6 +251,20 @@
                     <h3 class="text-white font-semibold mb-2">Hypatia</h3>
                     <p class="text-gray-400 text-sm mb-3">Agentic vulnerability research system. Turns a validated target profile into persistent investigation state, traceable candidate decisions and gated audit output.</p>
                     <a href="tools/hypatia.html" class="text-primary text-sm hover:text-accent transition">Details &rarr;</a>
+                </div>
+
+                <!-- ARCHMAP -->
+                <div class="project-card fade-up border border-gray-800 rounded-xl p-6 transition-all" data-category="evm-tooling" style="background:#1a2436;">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-md border border-blue-300/30 bg-blue-300/10 text-blue-200 font-mono text-[0.65rem] font-bold flex items-center justify-center" aria-hidden="true">A</span>
+                            <span class="tag tag-tooling">Tooling</span>
+                        </div>
+                        <span class="text-gray-600 text-xs font-mono">Private · Own Project</span>
+                    </div>
+                    <h3 class="text-white font-semibold mb-2">ArchMap</h3>
+                    <p class="text-gray-400 text-sm mb-3">Turns a multi-language codebase into a live, compiler-backed graph. Checks its dependencies and call paths against a declared architecture, catches duplicated logic and guides ports from one language to another.</p>
+                    <a href="tools/archmap.html" class="text-primary text-sm hover:text-accent transition">Details &rarr;</a>
                 </div>
 
                 <!-- SOLANA / TOOLING -->
@@ -494,7 +508,7 @@
         </div>
     </section>
 
-    <div class="section-divider max-w-4xl mx-auto"></div>`
+    <div class="section-divider max-w-4xl mx-auto"></div>
 
     <!-- ===================== TOOLS BUILT ===================== -->
     <section id="tools" class="py-24 px-6">
@@ -562,6 +576,32 @@
                     </a>
                     <div class="px-6 pb-6 pt-3">
                         <a href="tools/hypatia.html" class="text-primary text-sm font-medium hover:text-accent transition">Explore workflow &rarr;</a>
+                    </div>
+                </div>
+
+                <!-- ArchMap -->
+                <div class="tool-card fade-up bg-card border border-gray-800 rounded-xl overflow-hidden group relative hover:border-primary/50 transition-all">
+                    <a href="tools/archmap.html" class="block">
+                        <div class="aspect-video overflow-hidden bg-[#1c1b19] border-b border-gray-800">
+                            <img src="images/archmap/layers.webp" alt="ArchMap showing its own code as eleven parts in four layers" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async">
+                        </div>
+                        <div class="p-6 pb-2">
+                            <div class="flex items-center gap-2 mb-3">
+                                <div class="w-2 h-2 bg-yellow-400 rounded-full"></div>
+                                <span class="text-gray-500 text-xs font-mono">Private</span>
+                            </div>
+                            <h3 class="text-white text-lg font-semibold mb-1">ArchMap</h3>
+                            <p class="text-gray-500 text-xs font-mono mb-3">Architecture Verification Engine</p>
+                            <p class="text-gray-400 text-sm mb-4">Turns a multi-language codebase into a live, compiler-backed graph. Checks its dependencies and call paths against a declared architecture, catches duplicated logic and guides ports from one language to another.</p>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="tag tag-tooling">Rust</span>
+                                <span class="tag">Multi-language</span>
+                                <span class="tag">MCP</span>
+                            </div>
+                        </div>
+                    </a>
+                    <div class="px-6 pb-6 pt-3">
+                        <a href="tools/archmap.html" class="text-primary text-sm font-medium hover:text-accent transition">Explore how it works &rarr;</a>
                     </div>
                 </div>
 
@@ -902,6 +942,7 @@
                         <tbody>
                             <tr><td class="text-white">iLold</td><td>Interactive execution path tree analyzer for EVM and Non-EVM smart contracts. REPL + web canvas, dependency mapping, trace and slice analysis</td><td><span class="tag tag-tooling">Open Source</span></td><td><a href="https://ilold.xyz/" target="_blank">Website &rarr;</a> · <a href="https://github.com/scab24/ilold-evm" target="_blank" class="text-gray-500 hover:text-gray-300">GitHub EVM</a> · <a href="https://github.com/scab24/ilold-svm" target="_blank" class="text-gray-500 hover:text-gray-300">GitHub SVM</a></td></tr>
                             <tr><td class="text-white">Hypatia</td><td>Agentic vulnerability research system.</td><td><span class="tag">Private</span></td><td><a href="tools/hypatia.html">Details &rarr;</a></td></tr>
+                            <tr><td class="text-white">ArchMap</td><td>Architecture verification engine for multi-language codebases: live code graph, declared rules and call flows, duplicate detection and ports between languages</td><td><span class="tag">Private</span></td><td><a href="tools/archmap.html">Details &rarr;</a></td></tr>
                             <tr><td class="text-white">Eloizer</td><td>Modular static analysis framework for Solana, 50+ detectors, AST-based, built from scratch in Rust</td><td><span class="tag tag-tooling">Open Source</span></td><td><a href="tools/eloizer.html">Details &rarr;</a> · <a href="https://github.com/Inversive-Labs/eloizer" target="_blank" class="text-gray-500 hover:text-gray-300">GitHub</a></td></tr>
                             <tr><td class="text-white">Tempo</td><td>Invariant testing framework for StablecoinDEX: property-based testing with proptest-state-machine, 8 invariants</td><td><span class="tag" style="border-color: rgba(234,179,8,0.3); color: #eab308;">Open PR</span></td><td><a href="https://github.com/tempoxyz/tempo/pull/3247" target="_blank">Pull Request &rarr;</a></td></tr>
                             <tr><td class="text-white">Tempo</td><td>StablecoinDEX liquidity monitoring for tempo-sidecar: metrics, Prometheus, Grafana dashboard</td><td><span class="tag" style="border-color: rgba(234,179,8,0.3); color: #eab308;">Open PR</span></td><td><a href="https://github.com/tempoxyz/tempo/pull/3249" target="_blank">Pull Request &rarr;</a></td></tr>
